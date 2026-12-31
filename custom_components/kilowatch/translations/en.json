@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "How should Home Assistant get the car's data?",
+        "menu_options": {
+          "ha_server": "Be the Kilowatch server (the car connects here)",
+          "client": "Connect to my Kilowatch server",
+          "mqtt_setup": "MQTT (read only)"
+        }
+      },
+      "mqtt_setup": {
+        "title": "Add a Kilowatch car over MQTT",
+        "data": {
+          "name": "Name",
+          "topic": "MQTT topic"
+        }
+      },
+      "client": {
+        "title": "Kilowatch server",
+        "data": {
+          "url": "Server address",
+          "email": "User name or email",
+          "password": "Password"
+        }
+      },
+      "car": {
+        "title": "Choose a car",
+        "data": {
+          "car": "Car"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sign in again",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "ha_server": {
+        "title": "Link the car",
+        "description": "In the car, open Kilowatch > Settings > Remote access > Your server and tap Link.\n\nAddress: **{address}**\n\nCode: **{code}**\n\nWhen the car says it is linked, press Submit."
+      }
+    },
+    "error": {
+      "invalid_topic": "Enter a topic without + or #.",
+      "invalid_auth": "Wrong user name or password.",
+      "cannot_connect": "Couldn't reach the server.",
+      "no_cars": "No car is linked to that server.",
+      "not_linked": "The car hasn't linked yet. Check the address and code."
+    },
+    "abort": {
+      "already_configured": "Already set up.",
+      "reauth_successful": "Signed in again.",
+      "reconfigure_successful": "The car is linked again.",
+      "nothing_to_change": "Only a car linked to Home Assistant can be linked again."
+    }
+  }
+}

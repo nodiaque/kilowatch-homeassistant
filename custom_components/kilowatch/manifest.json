@@ -1,0 +1,16 @@
+{
+  "domain": "kilowatch",
+  "name": "Kilowatch (unofficial)",
+  "after_dependencies": ["mqtt"],
+  "categories": ["energy.ev_charging"],
+  "codeowners": ["@nodiaque"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "network", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/nodiaque/kilowatch-homeassistant",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/nodiaque/kilowatch-homeassistant/issues",
+  "mqtt": ["kilowatch/status"],
+  "requirements": [],
+  "version": "0.4.0"
+}
