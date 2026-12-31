@@ -1,6 +1,6 @@
 # Notices
 
-Kilowatch for Home Assistant (unofficial)
+Kilowatch for Home Assistant
 Copyright (C) 2026 Nodiaque
 
 Licensed under the GNU Affero General Public License v3.0 (`LICENSE`).

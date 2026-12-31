@@ -1,6 +1,6 @@
 {
   "domain": "kilowatch",
-  "name": "Kilowatch (unofficial)",
+  "name": "Kilowatch",
   "after_dependencies": ["mqtt"],
   "categories": ["energy.ev_charging"],
   "codeowners": ["@nodiaque"],
@@ -12,5 +12,5 @@
   "issue_tracker": "https://github.com/nodiaque/kilowatch-homeassistant/issues",
   "mqtt": ["kilowatch/status"],
   "requirements": [],
-  "version": "0.4.0"
+  "version": "0.4.1"
 }

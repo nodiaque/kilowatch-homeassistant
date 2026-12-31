@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- The integration is now named Kilowatch.
+- One-click install button in the documentation.
+
 ## 0.4.0
 
 First public version.

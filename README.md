@@ -1,6 +1,6 @@
 <p align="center"><img src="custom_components/kilowatch/brand/icon.png" alt="Kilowatch icon" width="128"></p>
 
-# Kilowatch for Home Assistant (unofficial)
+# Kilowatch for Home Assistant
 
 See your car's charging in Home Assistant, using [Kilowatch](https://github.com/zpoon/gen5w-kilowatch),
 the EV charging dashboard for Hyundai/Kia Gen5W head units made by
@@ -8,7 +8,7 @@ the EV charging dashboard for Hyundai/Kia Gen5W head units made by
 
 > **AI-written:** this integration and its documentation were written by an AI (Claude). See the [AI declaration](AI-DECLARATION.md).
 
-Not made or endorsed by the Kilowatch project. Please report problems with the integration [here](https://github.com/nodiaque/kilowatch-homeassistant/issues), not there.
+Please report problems with the integration [here](https://github.com/nodiaque/kilowatch-homeassistant/issues), not in the Kilowatch repository.
 If Kilowatch helps you, you can [support its author](https://github.com/sponsors/zpoon).
 
 ## Prerequisites
@@ -21,11 +21,11 @@ A car with Kilowatch installed on its head unit, connected to your home Wi-Fi.
 [![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nodiaque&repository=kilowatch-homeassistant&category=integration)
 
 1. Click the button. If Home Assistant doesn't know the repository yet, it offers to add it.
-2. Download **Kilowatch (unofficial)** and restart Home Assistant.
+2. Download **Kilowatch** and restart Home Assistant.
 
 ### Marketplace or HACS (custom repository)
 1. Add `https://github.com/nodiaque/kilowatch-homeassistant` as a custom repository of type *Integration*.
-2. Download **Kilowatch (unofficial)** and restart Home Assistant.
+2. Download **Kilowatch** and restart Home Assistant.
 
 ### Manual
 Copy `custom_components/kilowatch` into `config/custom_components` and restart Home Assistant.
@@ -36,7 +36,7 @@ To switch from a manual install to one of the options above, download it there a
 The icon shows from Home Assistant 2026.3.
 
 ## Configuration
-Go to **Settings > Devices & services > Add integration**, choose **Kilowatch (unofficial)**, then how to connect.
+Go to **Settings > Devices & services > Add integration**, choose **Kilowatch**, then how to connect.
 
 | | Be the Kilowatch server | Connect to your server | MQTT |
 |---|---|---|---|

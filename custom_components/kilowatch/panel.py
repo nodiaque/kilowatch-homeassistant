@@ -34,7 +34,7 @@ async def async_show(hass: HomeAssistant) -> None:
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass, frontend_url_path=DOMAIN, webcomponent_name="kilowatch-panel",
-            module_url=f"{SCRIPT}?v=0.4.0", sidebar_title="Kilowatch",
+            module_url=f"{SCRIPT}?v=0.4.1", sidebar_title="Kilowatch",
             sidebar_icon="mdi:ev-station", require_admin=True, config={})
 
 
