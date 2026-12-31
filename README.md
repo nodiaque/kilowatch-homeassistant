@@ -17,12 +17,20 @@ A car with Kilowatch installed on its head unit, connected to your home Wi-Fi.
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
+### One click
+[![Open in Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=nodiaque&repository=kilowatch-homeassistant&category=integration)
+
+1. Click the button. If Home Assistant doesn't know the repository yet, it offers to add it.
+2. Download **Kilowatch (unofficial)** and restart Home Assistant.
+
 ### Marketplace or HACS (custom repository)
 1. Add `https://github.com/nodiaque/kilowatch-homeassistant` as a custom repository of type *Integration*.
 2. Download **Kilowatch (unofficial)** and restart Home Assistant.
 
 ### Manual
 Copy `custom_components/kilowatch` into `config/custom_components` and restart Home Assistant.
+
+To switch from a manual install to one of the options above, download it there and restart. Keep the Kilowatch entry under **Devices & services**: it holds the link to your car.
 <!-- ha-marketplace:exclude-end -->
 
 The icon shows from Home Assistant 2026.3.
