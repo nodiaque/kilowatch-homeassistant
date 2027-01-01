@@ -70,7 +70,10 @@ class ServerHub(Hub):
         self.record = await self.store.async_load() or new_record(self.entry.data[CONF_TOKEN])
         shared = state(self.hass)
         fresh = shared["handoff"].pop(self.entry.data[CONF_TOKEN], None)
+        folder = car_dir(self.hass, self.entry.entry_id)
         if fresh:                  # just linked: keep what the car sent meanwhile
+            if fresh.get("forget"):
+                self.record["drives"] = {}
             self.record["token"] = fresh["token"]
             self.record["status"] = fresh["status"] or self.record["status"]
             self.record["sessions"].update(fresh["sessions"])
@@ -85,8 +88,17 @@ class ServerHub(Hub):
         self.entry.async_on_unload(forget)
         if fresh:
             await self.store.async_save(self.record)
-        await refresh_backups(self.hass)
+            if fresh.get("forget"):
+                await self.hass.async_add_executor_job(delete_backups, folder)
+            if "backup" in fresh:
+                await self.hass.async_add_executor_job(save_backup, folder, fresh["backup"])
+        await self.async_refresh_backups()
         await panel.async_show(self.hass)
+
+    async def async_refresh_backups(self) -> None:
+        self.backups = await self.hass.async_add_executor_job(
+            panel.read_backups, list_backups, car_dir(self.hass, self.entry.entry_id))
+        self.notify()
 
     @callback
     def changed(self) -> None:
@@ -179,7 +191,7 @@ class CarView(HomeAssistantView):
         if record is None:
             return refuse(hass)
         if action == "backup":
-            return await take_backup(hass, request)
+            return await take_backup(hass, request, record, hub)
         body = await read_json(request)
         if body is None:
             return error(400, "json")
@@ -215,8 +227,12 @@ class CarView(HomeAssistantView):
             record["drives"] = newest(record["drives"], 3000)
         elif action == "forget-drives":
             record["drives"] = {}
-            await hass.async_add_executor_job(delete_backups, backup_dir(hass))
-            await refresh_backups(hass)
+            if hub:                # only this car's backups
+                await hass.async_add_executor_job(delete_backups, car_dir(hass, hub.entry.entry_id))
+                await hub.async_refresh_backups()
+            else:                  # still linking: done when its entry starts
+                record["forget"] = True
+                record.pop("backup", None)
         elif action == "unlink":
             record.update(new_record(), status=record["status"])
         else:
@@ -226,19 +242,36 @@ class CarView(HomeAssistantView):
         return web.json_response(answer)
 
 
-async def refresh_backups(hass: HomeAssistant) -> None:
-    backups = await hass.async_add_executor_job(panel.read_backups, backup_dir(hass))
-    for hub in state(hass)["hubs"].values():
-        hub.backups = backups
-        hub.notify()
-
-
 def backup_dir(hass: HomeAssistant) -> Path:
+    """Holds a folder per car. Backups directly in it are from before 0.4.2: nothing says which car sent them."""
     return Path(hass.config.path("kilowatch_backups"))
 
 
+def car_dir(hass: HomeAssistant, entry_id: str) -> Path:
+    return backup_dir(hass) / entry_id
+
+
+def newest_first(paths) -> list[Path]:
+    return sorted((p for p in paths if p.stem.isdecimal()), key=lambda p: int(p.stem), reverse=True)
+
+
 def list_backups(folder: Path) -> list[Path]:
-    return sorted(folder.glob("*.zip"), key=lambda p: int(p.stem), reverse=True) if folder.is_dir() else []
+    """The backups of one car."""
+    return newest_first(folder.glob("*.zip"))
+
+
+def list_all_backups(root: Path) -> list[Path]:
+    """The backups of every car, removed ones included, and those from before 0.4.2."""
+    return newest_first([*root.glob("*.zip"), *root.glob("*/*.zip")])
+
+
+def find_backup(root: Path, backup_id: str) -> Path | None:
+    return next((p for p in list_all_backups(root) if int(p.stem) == int(backup_id)), None)
+
+
+def restorable(root: Path, folder: Path) -> list[Path]:
+    """The car restores the first one: its own if it has any, else one from before it was linked again."""
+    return list_backups(folder) or list_all_backups(root)
 
 
 def delete_backups(folder: Path) -> None:
@@ -246,23 +279,32 @@ def delete_backups(folder: Path) -> None:
         path.unlink()
 
 
-def save_backup(folder: Path, data: bytes) -> bool:
-    if not zipfile.is_zipfile(io.BytesIO(data)):
-        return False
-    folder.mkdir(exist_ok=True)
-    (folder / f"{time.time_ns() // 1_000_000}.zip").write_bytes(data)
+def delete_all_backups(root: Path) -> None:
+    for path in list_all_backups(root):
+        path.unlink()
+
+
+def save_backup(folder: Path, data: bytes) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    backup_id = time.time_ns() // 1_000_000
+    while find_backup(folder.parent, str(backup_id)):      # an id is unique across cars
+        backup_id += 1
+    (folder / f"{backup_id}.zip").write_bytes(data)
     for old in list_backups(folder)[KEEP_BACKUPS:]:
         old.unlink()
-    return True
 
 
-async def take_backup(hass: HomeAssistant, request: web.Request) -> web.Response:
+async def take_backup(hass: HomeAssistant, request: web.Request, record: dict, hub: ServerHub | None) -> web.Response:
     if (request.content_length or 0) > MAX_BACKUP:
         return error(413, "too large")
     data = await request.read()
-    if len(data) > MAX_BACKUP or not await hass.async_add_executor_job(save_backup, backup_dir(hass), data):
+    if len(data) > MAX_BACKUP or not zipfile.is_zipfile(io.BytesIO(data)):
         return error(400, "not a whole backup")
-    await refresh_backups(hass)
+    if hub:
+        await hass.async_add_executor_job(save_backup, car_dir(hass, hub.entry.entry_id), data)
+        await hub.async_refresh_backups()
+    else:                          # still linking: written when its entry starts
+        record["backup"] = data
     return web.json_response({"size": len(data)})
 
 
@@ -272,12 +314,18 @@ class BackupsView(HomeAssistantView):
     requires_auth = False
 
     async def get(self, request: web.Request) -> web.Response:
-        if find_car(request)[0] is None:
-            return refuse(request.app["hass"])
         hass = request.app["hass"]
-        paths = await hass.async_add_executor_job(list_backups, backup_dir(hass))
+        record, hub = find_car(request)
+        if record is None:
+            return refuse(hass)
+        root = backup_dir(hass)
+        if hub:
+            paths = await hass.async_add_executor_job(restorable, root, car_dir(hass, hub.entry.entry_id))
+        else:
+            paths = await hass.async_add_executor_job(list_all_backups, root)
         return web.json_response({"backups": [
-            {"id": int(p.stem), "created": int(p.stem) // 1000, "name": "Kilowatch car"} for p in paths[:20]
+            {"id": int(p.stem), "created": int(p.stem) // 1000, "name": panel.car_name(hass, root, p)}
+            for p in paths[:20]
         ]})
 
 
@@ -289,7 +337,8 @@ class BackupView(HomeAssistantView):
     async def get(self, request: web.Request, backup_id: str) -> web.StreamResponse:
         if find_car(request)[0] is None:
             return refuse(request.app["hass"])
-        path = backup_dir(request.app["hass"]) / f"{int(backup_id)}.zip"
-        if not await request.app["hass"].async_add_executor_job(path.is_file):
+        hass = request.app["hass"]
+        path = await hass.async_add_executor_job(find_backup, backup_dir(hass), backup_id)
+        if path is None:
             return error(404, "no such backup")
         return web.FileResponse(path)

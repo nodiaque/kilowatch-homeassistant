@@ -12,5 +12,5 @@
   "issue_tracker": "https://github.com/nodiaque/kilowatch-homeassistant/issues",
   "mqtt": ["kilowatch/status"],
   "requirements": [],
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

@@ -91,7 +91,7 @@ class KilowatchPanel extends HTMLElement {
     when.textContent = new Date(backup.created).toLocaleString(this._hass.language,
       { dateStyle: "medium", timeStyle: "short" });
     const size = document.createElement("small");
-    size.textContent = `${Math.max(1, Math.round(backup.size / 1024))} KB`;
+    size.textContent = `${backup.car} \u00b7 ${Math.max(1, Math.round(backup.size / 1024))} KB`;
     when.append(size);
     const download = document.createElement("button");
     download.textContent = "Download";
@@ -115,7 +115,7 @@ class KilowatchPanel extends HTMLElement {
   }
 
   async _deleteAll() {
-    if (!confirm("Delete every backup in Home Assistant?")) return;
+    if (!confirm("Delete every backup of every car in Home Assistant?")) return;
     await this._run(() => this._hass.callWS({ type: "kilowatch/delete_backups" }));
     await this._load();
   }

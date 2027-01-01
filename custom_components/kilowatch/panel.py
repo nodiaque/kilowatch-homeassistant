@@ -1,6 +1,7 @@
 """The sidebar page and what it needs, for when Home Assistant is the server."""
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,7 +35,7 @@ async def async_show(hass: HomeAssistant) -> None:
     if DOMAIN not in hass.data.get(frontend.DATA_PANELS, {}):
         await panel_custom.async_register_panel(
             hass, frontend_url_path=DOMAIN, webcomponent_name="kilowatch-panel",
-            module_url=f"{SCRIPT}?v=0.4.1", sidebar_title="Kilowatch",
+            module_url=f"{SCRIPT}?v=0.4.2", sidebar_title="Kilowatch",
             sidebar_icon="mdi:ev-station", require_admin=True, config={})
 
 
@@ -43,21 +44,31 @@ def async_hide(hass: HomeAssistant) -> None:
     frontend.async_remove_panel(hass, DOMAIN, warn_if_unknown=False)
 
 
-def read_backups(folder: Path) -> list[dict]:
-    from .server import list_backups
-
-    return [{"id": p.stem, "size": p.stat().st_size,
+def read_backups(find: Callable[[Path], list[Path]], folder: Path) -> list[dict]:
+    return [{"id": p.stem, "folder": p.parent.name, "size": p.stat().st_size,
              "created": datetime.fromtimestamp(int(p.stem) / 1000, timezone.utc).isoformat()}
-            for p in list_backups(folder)]
+            for p in find(folder)]
+
+
+@callback
+def car_name(hass: HomeAssistant, root: Path, backup: Path) -> str:
+    if backup.parent == root:
+        return "Before 0.4.2"
+    entry = hass.config_entries.async_get_entry(backup.parent.name)
+    return entry.title if entry else "Removed car"
 
 
 @websocket_api.websocket_command({vol.Required("type"): "kilowatch/backups"})
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_backups(hass, connection, msg) -> None:
-    from .server import backup_dir
+    from .server import backup_dir, list_all_backups
 
-    backups = await hass.async_add_executor_job(read_backups, backup_dir(hass))
+    root = backup_dir(hass)
+    backups = await hass.async_add_executor_job(read_backups, list_all_backups, root)
+    for backup in backups:
+        folder = backup.pop("folder")
+        backup["car"] = car_name(hass, root, (root if folder == root.name else root / folder) / backup["id"])
     connection.send_result(msg["id"], {"backups": backups})
 
 
@@ -65,10 +76,11 @@ async def ws_backups(hass, connection, msg) -> None:
 @websocket_api.require_admin
 @websocket_api.async_response
 async def ws_delete_backups(hass, connection, msg) -> None:
-    from .server import backup_dir, delete_backups, refresh_backups
+    from .server import backup_dir, delete_all_backups, state
 
-    await hass.async_add_executor_job(delete_backups, backup_dir(hass))
-    await refresh_backups(hass)
+    await hass.async_add_executor_job(delete_all_backups, backup_dir(hass))
+    for hub in list(state(hass)["hubs"].values()):
+        await hub.async_refresh_backups()
     connection.send_result(msg["id"])
 
 
@@ -77,13 +89,13 @@ class DownloadView(HomeAssistantView):
     name = "api:kilowatch:download"
 
     async def get(self, request: web.Request, backup_id: str) -> web.StreamResponse:
-        from .server import backup_dir
+        from .server import backup_dir, find_backup
 
         if not request["hass_user"].is_admin:       # a backup holds places and settings
             return web.Response(status=403)
         hass = request.app["hass"]
-        path = backup_dir(hass) / f"{int(backup_id)}.zip"
-        if not await hass.async_add_executor_job(path.is_file):
+        path = await hass.async_add_executor_job(find_backup, backup_dir(hass), backup_id)
+        if path is None:
             return web.Response(status=404)
         day = datetime.fromtimestamp(int(backup_id) / 1000, timezone.utc).strftime("%Y%m%d-%H%M")
         return web.FileResponse(path, headers={

@@ -63,7 +63,7 @@ The car also announces its own sensors: disable the **Kilowatch** device under t
 - **Sensors:** battery, charging state and power, range, limits, temperatures, energy, costs, drives and more.
 - **Binary sensors:** plugged in, charging, battery conditioning, charge port door.
 - **Button:** reads **Stop charging** or **Resume charging**. It is unavailable unless the car last reported being plugged in and either charging or stopped.
-- **Kilowatch page** (Home Assistant as the server, administrators only): the car's backups, to download or delete.
+- **Kilowatch page** (Home Assistant as the server, administrators only): each car's backups, to download or delete. The newest 14 are kept for each car.
 
 To allow stop and resume, switch on both in the car: **Remote access > Page for your phone > Let the page stop a charge** and **Changing settings > Let Kilowatch change charge settings**.
 

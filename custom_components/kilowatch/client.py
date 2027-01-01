@@ -90,9 +90,8 @@ class ClientHub(Hub):
             raise ConfigEntryAuthFailed from err
         except ServerError as err:
             raise ConfigEntryNotReady(str(err)) from err
-        self.entry.async_on_unload(
-            async_track_time_interval(self.hass, self._poll, timedelta(seconds=30))
-        )
+        self._stop_poll = async_track_time_interval(self.hass, self._poll, timedelta(seconds=30))
+        self.entry.async_on_unload(self._stop_poll)
 
     async def _fetch(self) -> None:
         for car in await self.client.cars():
@@ -107,6 +106,7 @@ class ClientHub(Hub):
             await self._fetch()
         except AuthError:
             self.available = False
+            self._stop_poll()      # the reload after signing in again restarts it
             self.entry.async_start_reauth(self.hass)
         except ServerError:
             self.available = False
